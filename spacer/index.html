@@ -242,16 +242,34 @@ function pokazRzut() { rzut.classList.add('on'); document.getElementById('w-spac
 document.getElementById('w-spacer').onclick = pokazSpacer;
 document.getElementById('w-rzut').onclick = pokazRzut;
 
-// --- sterowanie: przeciaganie, kolko = przyblizenie, strzalki
-let ciag = null;
-el.addEventListener('pointerdown', e => { ciag = { x: e.clientX, y: e.clientY, lon, lat }; el.classList.add('ciagnie'); el.setPointerCapture(e.pointerId); });
+// --- sterowanie: przeciaganie (mysz, 1 palec), 2 palce / kolko = przyblizenie, strzalki
+let ciag = null, szczypanie = null;
+const dotyki = new Map();
+const odl = () => { const [a, b] = [...dotyki.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+function startCiag() { const p = [...dotyki.values()][0]; ciag = p ? { x: p.x, y: p.y, lon, lat } : null; }
+el.addEventListener('pointerdown', e => {
+  dotyki.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { el.setPointerCapture(e.pointerId); } catch (_) {}
+  if (dotyki.size === 2) { ciag = null; szczypanie = { d: odl(), fov }; }
+  else if (dotyki.size === 1) { startCiag(); el.classList.add('ciagnie'); }
+});
 el.addEventListener('pointermove', e => {
+  if (!dotyki.has(e.pointerId)) return;
+  dotyki.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (szczypanie && dotyki.size >= 2) { fov = THREE.MathUtils.clamp(szczypanie.fov * szczypanie.d / odl(), 30, 115); return; }
   if (!ciag) return;
   const k = fov / 90 / innerHeight * 0.32;   // przy waskim kacie obrot wolniejszy
   lon = ciag.lon - (e.clientX - ciag.x) * k;
   lat = THREE.MathUtils.clamp(ciag.lat - (e.clientY - ciag.y) * k, 0.06, 0.94);
 });
-el.addEventListener('pointerup', () => { ciag = null; el.classList.remove('ciagnie'); });
+function koniec(e) {
+  dotyki.delete(e.pointerId);
+  if (dotyki.size < 2) szczypanie = null;
+  if (dotyki.size === 1) startCiag();   // po szczypaniu dalej obraca jednym palcem, bez skoku
+  if (dotyki.size === 0) { ciag = null; el.classList.remove('ciagnie'); }
+}
+el.addEventListener('pointerup', koniec);
+el.addEventListener('pointercancel', koniec);
+addEventListener('gesturestart', e => e.preventDefault());   // Safari na iPhonie: szczypanie nie powieksza calej strony
 el.addEventListener('wheel', e => { fov = THREE.MathUtils.clamp(fov + e.deltaY * 0.05, 30, 115); e.preventDefault(); }, { passive: false });
 addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft') lon -= 0.02; if (e.key === 'ArrowRight') lon += 0.02;
