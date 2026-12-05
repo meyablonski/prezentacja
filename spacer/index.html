@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spacer 3D · mieszkanie M10</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400&family=Rubik:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+<style>
+  :root { --ziemia: #2E2317; --ziemia-80: rgba(46, 35, 23, .82); --bialy: #FFFFFF; --kamien: #BFBEB9; --terakota: #A0725A; --papier: #F3F1F0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--ziemia); overflow: hidden; }
+  body { font: 400 16px/26px Rubik, 'Helvetica Neue', Arial, sans-serif; color: var(--bialy); }
+  #scena { position: fixed; inset: 0; cursor: grab; touch-action: none; }
+  #scena.ciagnie { cursor: grabbing; }
+  #przejscie { position: fixed; inset: 0; background: var(--bialy); opacity: 0; pointer-events: none; transition: opacity .28s ease; z-index: 5; }
+  #przejscie.on { opacity: 1; }
+
+  .panel { background: var(--ziemia-80); border: 1px solid rgba(255,255,255,.14); border-radius: 4px; }
+  .pasek { position: fixed; left: 16px; top: 16px; padding: 10px 16px; z-index: 6; }
+  .pasek h1 { font: 400 20px/24px Newsreader, Georgia, serif; margin: 0; }
+  .lbl { font-size: 12px; line-height: 16px; letter-spacing: .06em; text-transform: lowercase; color: var(--kamien); }
+
+  .przelacznik { display: flex; gap: 4px; padding: 4px; }
+  .przelacznik button { font: 400 15px/20px Rubik, sans-serif; letter-spacing: .01em; text-transform: lowercase;
+    color: var(--bialy); background: transparent; border: 0; padding: 8px 14px; border-radius: 4px; cursor: pointer; }
+  .przelacznik button:hover { background: rgba(255,255,255,.1); }
+  .przelacznik button[aria-pressed="true"], .przelacznik button[aria-current="true"] { background: var(--bialy); color: var(--ziemia); }
+  button:focus-visible, .mapa-p:focus-visible { outline: 2px solid var(--bialy); outline-offset: 2px; }
+  .gora { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; z-index: 6; }
+  .pomieszczenia { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 6; flex-wrap: wrap; justify-content: center; max-width: calc(100vw - 32px); }
+
+  .mapa { position: fixed; right: 16px; bottom: 16px; width: 200px; background: var(--papier); border-radius: 4px; padding: 6px; z-index: 6; }
+  .mapa .ramka { position: relative; }
+  .mapa img { display: block; width: 100%; height: auto; }
+  .mapa svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .mapa-p { cursor: pointer; }
+
+  .punkt { position: fixed; left: 0; top: 0; width: 64px; height: 64px; margin: -32px 0 0 -32px; border: 0; padding: 0; background: none;
+    cursor: pointer; will-change: transform; z-index: 4; }
+  .punkt .krazek { position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgba(255,255,255,.95);
+    background: rgba(46,35,23,.28); transition: background .15s, transform .15s; }
+  .punkt:hover .krazek { background: rgba(160,114,90,.55); transform: scale(1.08); }
+  .punkt .podpis { position: absolute; left: 50%; top: -30px; transform: translateX(-50%); white-space: nowrap;
+    font-size: 13px; line-height: 20px; background: var(--ziemia-80); padding: 2px 10px; border-radius: 4px; text-transform: lowercase; color: #fff; }
+
+  /* widok rzutu 3D */
+  #rzut { position: fixed; inset: 0; background: var(--papier); display: none; align-items: center; justify-content: center; z-index: 3; padding: 88px 16px 88px; }
+  #rzut.on { display: flex; }
+  #rzut .ramka { position: relative; height: 100%; max-width: 100%; aspect-ratio: 705 / 870; }
+  #rzut img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  #rzut .rp { position: absolute; transform: translate(-50%, -50%); border: 0; cursor: pointer; background: var(--ziemia); color: #fff;
+    font: 400 13px/20px Rubik, sans-serif; text-transform: lowercase; padding: 4px 10px; border-radius: 4px; white-space: nowrap; }
+  #rzut .rp::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--terakota); margin-right: 6px; }
+  #rzut .rp:hover { background: var(--terakota); }
+  #rzut.on ~ .mapa, #rzut.on ~ .info { display: none; }
+
+  .info { position: fixed; left: 16px; bottom: 16px; max-width: 300px; font: italic 300 13px/20px Rubik, sans-serif; color: var(--kamien); padding: 8px 12px; z-index: 6; }
+  .logo { position: fixed; right: 16px; top: 16px; height: 40px; opacity: .95; z-index: 6; }
+  @media (max-width: 900px) {
+    .gora { top: 84px; }
+    .info { display: none; }
+  }
+  @media (max-width: 760px) {
+    .mapa { width: 120px; bottom: 76px; }
+    .pasek h1 { font-size: 17px; }
+    .przelacznik button { padding: 8px 9px; font-size: 14px; }
+    .logo { height: 30px; }
+  }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }</script>
+</head>
+<body>
+<div id="scena" aria-label="Panorama 360 stopni, przeciągnij, żeby się rozejrzeć"></div>
+<div id="rzut" aria-label="Rzut 3D mieszkania"><div class="ramka"><img id="rzut-img" alt="Rzut 3D mieszkania M10"></div></div>
+<div class="pasek panel"><div class="lbl">spacer 3d · wersja demonstracyjna</div><h1>Mieszkanie M10 · 41,14 m²</h1></div>
+<img class="logo" src="logo.svg" alt="m52.films">
+<div class="gora">
+  <nav class="przelacznik panel" aria-label="Widok"><button id="w-spacer" aria-pressed="true">spacer</button><button id="w-rzut" aria-pressed="false">rzut 3d</button></nav>
+  <nav class="przelacznik panel" aria-label="Styl wnętrza" id="style"></nav>
+</div>
+<nav class="pomieszczenia przelacznik panel" id="menu" aria-label="Pomieszczenia"></nav>
+<div class="mapa" id="mapa"><div class="ramka"><img id="mapa-img" alt="Rzut mieszkania"><svg id="mapa-svg"></svg></div></div>
+<p class="info">Wizualizacja poglądowa. Aranżacja wnętrza jest przykładowa. Widok za oknem z modelu 3D osiedla.</p>
+<div id="przejscie"></div>
+
+<script type="module">
+import * as THREE from 'three';
+
+// Punkty w ukladzie rzutu (cm): x od lewej sciany salonu, y od okien (jak na karcie mieszkania).
+// Srodek panoramy patrzy na okna (gora rzutu), lewa strona obrazu = lewa strona rzutu.
+const OCZY = 155;
+const P = {
+  salon_okno: { nazwa: 'balkon',     x: 230, y: 60 },
+  salon:      { nazwa: 'salon',      x: 230, y: 235 },
+  kuchnia:    { nazwa: 'kuchnia',    x: 245, y: 505 },
+  przedpokoj: { nazwa: 'przedpokój', x: 430, y: 610 },
+  pokoj:      { nazwa: 'pokój',      x: 440, y: 330 },
+  pokoj_okno: { nazwa: 'szafa',      x: 555, y: 55 },
+  lazienka:   { nazwa: 'łazienka',   x: 548, y: 500 },
+};
+const PRZEJSCIA = {
+  salon_okno: [{ do: 'salon' }],
+  salon:      [{ do: 'kuchnia' }, { do: 'salon_okno' }],
+  kuchnia:    [{ do: 'salon' }, { do: 'pokoj', przez: [426, 470] }, { do: 'lazienka', przez: [470, 516] }, { do: 'przedpokoj' }],
+  przedpokoj: [{ do: 'kuchnia' }, { do: 'pokoj', przez: [426, 470] }],
+  pokoj:      [{ do: 'kuchnia', przez: [426, 425] }, { do: 'pokoj_okno' }],
+  pokoj_okno: [{ do: 'pokoj' }],
+  lazienka:   [{ do: 'kuchnia', przez: [512, 516] }],
+};
+const STYLE = { A: 'szałwia', B: 'grafit' };
+// rzut3d_*.webp: piksel = (x + 25, y + 190) * skala  (obraz 705 x 870 jednostek = cm)
+const RZUT = { x0: -25, y0: -190, w: 705, h: 870 };
+
+const q = new URLSearchParams(location.search).get('styl');
+let styl = q in STYLE ? q : 'A';
+const plik = (k, wer) => `panoramy/${styl}/${k}_${wer}.jpg`;
+
+const el = document.getElementById('scena');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+el.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 100);
+// sfera cala (podglad 2048 px) + dwie polowki (ostre 2 x 4096x4096 = 8192 px szerokosci, jak w 3D Estate)
+function sfera(phi0, dl) { const g = new THREE.SphereGeometry(50, 96, 64, phi0, dl); g.scale(-1, 1, 1); return g; }
+const matMaly = new THREE.MeshBasicMaterial(), matL = new THREE.MeshBasicMaterial(), matR = new THREE.MeshBasicMaterial();
+const kulaMala = new THREE.Mesh(sfera(0, Math.PI * 2), matMaly);
+const kulaL = new THREE.Mesh(sfera(0, Math.PI), matL), kulaR = new THREE.Mesh(sfera(Math.PI, Math.PI), matR);
+kulaL.visible = kulaR.visible = false;
+scene.add(kulaMala, kulaL, kulaR);
+
+function kier(u, v) {
+  const phi = u * 2 * Math.PI, th = v * Math.PI;
+  return new THREE.Vector3(Math.cos(phi) * Math.sin(th), Math.cos(th), Math.sin(phi) * Math.sin(th));
+}
+function uv(p, tx, ty, wys = 0) {
+  const dx = tx - p.x, dy = ty - p.y;
+  const yaw = Math.atan2(-dx, -dy);
+  const pitch = Math.atan2(wys - OCZY, Math.hypot(dx, dy));
+  return [0.5 - yaw / (2 * Math.PI), 0.5 - pitch / Math.PI];
+}
+
+const loader = new THREE.TextureLoader();
+const cache = {};
+function tekstura(url) {
+  if (!cache[url]) cache[url] = new Promise((ok, zle) => loader.load(url, t => {
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; ok(t); }, undefined, zle));
+  return cache[url];
+}
+
+let lon = 0.5, lat = 0.5, fov = 40,   // kat startowy 40 stopni (pionowo)
+    akt = null, punkty = [], wersja = 0;
+
+// --- menu pomieszczen i stylow
+const menu = document.getElementById('menu');
+for (const k in P) { const b = document.createElement('button'); b.textContent = P[k].nazwa; b.onclick = () => { pokazSpacer(); idz(k); }; b.dataset.k = k; menu.appendChild(b); }
+const st = document.getElementById('style');
+for (const k in STYLE) { const b = document.createElement('button'); b.textContent = STYLE[k]; b.dataset.s = k; b.onclick = () => zmienStyl(k); st.appendChild(b); }
+function oznaczStyl() { st.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === styl)); }
+
+// --- minimapa (rzut 3D) i widok rzutu
+const NS = 'http://www.w3.org/2000/svg';
+const svg = document.getElementById('mapa-svg');
+svg.setAttribute('viewBox', `0 0 ${RZUT.w} ${RZUT.h}`);
+const stozek = document.createElementNS(NS, 'path'); stozek.setAttribute('fill', 'rgba(160,114,90,.5)'); svg.appendChild(stozek);
+const mx = x => (x - RZUT.x0), my = y => (y - RZUT.y0);
+for (const k in P) {
+  const c = document.createElementNS(NS, 'circle');
+  c.setAttribute('cx', mx(P[k].x)); c.setAttribute('cy', my(P[k].y)); c.setAttribute('r', 22);
+  c.setAttribute('class', 'mapa-p'); c.setAttribute('tabindex', '0'); c.setAttribute('role', 'button'); c.setAttribute('aria-label', P[k].nazwa);
+  c.dataset.k = k; c.onclick = () => idz(k); c.onkeydown = e => { if (e.key === 'Enter') idz(k); };
+  svg.appendChild(c);
+}
+const rzutRamka = document.querySelector('#rzut .ramka');
+for (const k in P) {
+  const b = document.createElement('button'); b.className = 'rp'; b.textContent = P[k].nazwa;
+  b.style.left = (mx(P[k].x) / RZUT.w * 100) + '%'; b.style.top = (my(P[k].y) / RZUT.h * 100) + '%';
+  b.onclick = () => { pokazSpacer(); idz(k, false, true); }; rzutRamka.appendChild(b);
+}
+function obrazyRzutu() { document.getElementById('mapa-img').src = document.getElementById('rzut-img').src = `rzut3d_${styl}.webp`; }
+
+function rysujMape() {
+  const p = P[akt], cx = mx(p.x), cy = my(p.y), R = 150;
+  const yaw = (0.5 - lon) * 2 * Math.PI, pol = Math.min(THREE.MathUtils.degToRad(camera.getEffectiveFOV() * camera.aspect / 2), 1.3);
+  const pt = a => [cx - Math.sin(a) * R, cy - Math.cos(a) * R];
+  const [ax, ay] = pt(yaw + pol), [bx, by] = pt(yaw - pol);
+  stozek.setAttribute('d', `M${cx},${cy} L${ax},${ay} L${bx},${by} Z`);
+  svg.querySelectorAll('circle').forEach(c => { const on = c.dataset.k === akt;
+    c.setAttribute('fill', on ? '#A0725A' : '#2E2317'); c.setAttribute('stroke', '#fff'); c.setAttribute('stroke-width', on ? 7 : 5); });
+}
+
+// --- przejscia
+async function ustawPanorame(k) {
+  const moja = ++wersja;
+  const maly = await tekstura(plik(k, 'maly'));
+  if (moja !== wersja) return;
+  matMaly.map = maly; matMaly.needsUpdate = true; kulaL.visible = kulaR.visible = false; kulaMala.visible = true;
+  Promise.all([tekstura(plik(k, 'L')), tekstura(plik(k, 'R'))]).then(([l, r]) => {
+    if (moja !== wersja) return;
+    matL.map = l; matR.map = r; matL.needsUpdate = matR.needsUpdate = true;
+    kulaL.visible = kulaR.visible = true; kulaMala.visible = false;
+  }).catch(() => {});   // brak ostrej wersji = zostaje podglad
+}
+
+async function idz(k, pierwszy = false, wymus = false) {
+  if (k === akt && !wymus) return;
+  const zaslona = document.getElementById('przejscie');
+  if (!pierwszy) { zaslona.classList.add('on'); await new Promise(r => setTimeout(r, 280)); }
+  await ustawPanorame(k); akt = k;
+  punkty.forEach(b => b.remove());
+  punkty = PRZEJSCIA[k].map(pr => {
+    const cel = P[pr.do], [tx, ty] = pr.przez || [cel.x, cel.y];
+    const b = document.createElement('button'); b.className = 'punkt'; b.setAttribute('aria-label', 'przejdź: ' + cel.nazwa);
+    b.innerHTML = `<span class="krazek"></span><span class="podpis">${cel.nazwa}</span>`;
+    b.onclick = () => idz(pr.do);
+    const [u, v] = uv(P[k], tx, ty, 0); b._v = kier(u, v).multiplyScalar(40);
+    b.hidden = rzut.classList.contains('on');
+    document.body.appendChild(b); return b;
+  });
+  menu.querySelectorAll('button').forEach(b => b.setAttribute('aria-current', b.dataset.k === k));
+  history.replaceState(null, '', `?styl=${styl}#${k}`);
+  if (!pierwszy) requestAnimationFrame(() => zaslona.classList.remove('on'));
+  for (const n in P) tekstura(plik(n, 'maly'));   // podglady pozostalych w tle
+}
+
+async function zmienStyl(s) {
+  if (s === styl) return;
+  styl = s; oznaczStyl(); obrazyRzutu();
+  if (akt) { const zaslona = document.getElementById('przejscie'); zaslona.classList.add('on');
+    await new Promise(r => setTimeout(r, 280)); await ustawPanorame(akt); requestAnimationFrame(() => zaslona.classList.remove('on')); }
+  history.replaceState(null, '', `?styl=${styl}#${akt}`);
+}
+
+const rzut = document.getElementById('rzut');
+function pokazSpacer() { rzut.classList.remove('on'); document.getElementById('w-spacer').setAttribute('aria-pressed', true); document.getElementById('w-rzut').setAttribute('aria-pressed', false); punkty.forEach(b => b.hidden = false); }
+function pokazRzut() { rzut.classList.add('on'); document.getElementById('w-spacer').setAttribute('aria-pressed', false); document.getElementById('w-rzut').setAttribute('aria-pressed', true); punkty.forEach(b => b.hidden = true); }
+document.getElementById('w-spacer').onclick = pokazSpacer;
+document.getElementById('w-rzut').onclick = pokazRzut;
+
+// --- sterowanie: przeciaganie, kolko = przyblizenie, strzalki
+let ciag = null;
+el.addEventListener('pointerdown', e => { ciag = { x: e.clientX, y: e.clientY, lon, lat }; el.classList.add('ciagnie'); el.setPointerCapture(e.pointerId); });
+el.addEventListener('pointermove', e => {
+  if (!ciag) return;
+  const k = fov / 90 / innerHeight * 0.32;   // przy waskim kacie obrot wolniejszy
+  lon = ciag.lon - (e.clientX - ciag.x) * k;
+  lat = THREE.MathUtils.clamp(ciag.lat - (e.clientY - ciag.y) * k, 0.06, 0.94);
+});
+el.addEventListener('pointerup', () => { ciag = null; el.classList.remove('ciagnie'); });
+el.addEventListener('wheel', e => { fov = THREE.MathUtils.clamp(fov + e.deltaY * 0.05, 30, 115); e.preventDefault(); }, { passive: false });
+addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') lon -= 0.02; if (e.key === 'ArrowRight') lon += 0.02;
+  if (e.key === 'ArrowUp') lat = Math.max(0.06, lat - 0.02); if (e.key === 'ArrowDown') lat = Math.min(0.94, lat + 0.02);
+});
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+
+const v = new THREE.Vector3();
+function klatka() {
+  camera.fov = fov; camera.updateProjectionMatrix();
+  camera.lookAt(kier(lon, lat));
+  renderer.render(scene, camera);
+  for (const b of punkty) {
+    v.copy(b._v).project(camera);
+    const widac = v.z < 1 && Math.abs(v.x) < 1.2 && Math.abs(v.y) < 1.2;
+    b.style.display = widac ? '' : 'none';
+    if (widac) b.style.transform = `translate(${(v.x + 1) / 2 * innerWidth}px, ${(1 - v.y) / 2 * innerHeight}px)`;
+  }
+  if (akt) rysujMape();
+  requestAnimationFrame(klatka);
+}
+oznaczStyl(); obrazyRzutu();
+// start zawsze w kuchni, patrzac na salon (sofa i drzwi balkonowe)
+const start = 'kuchnia';
+lon = uv(P.kuchnia, 170, 150, 100)[0]; lat = 0.5;
+idz(start, true).then(() => requestAnimationFrame(klatka));
+</script>
+</body>
+</html>
