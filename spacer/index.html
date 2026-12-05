@@ -95,7 +95,6 @@ const P = {
   salon_okno: { nazwa: 'balkon',     x: 230, y: 60 },
   salon:      { nazwa: 'salon',      x: 230, y: 235 },
   kuchnia:    { nazwa: 'kuchnia',    x: 245, y: 505 },
-  przedpokoj: { nazwa: 'przedpokój', x: 430, y: 610 },
   pokoj:      { nazwa: 'pokój',      x: 440, y: 330 },
   pokoj_okno: { nazwa: 'szafa',      x: 555, y: 55 },
   lazienka:   { nazwa: 'łazienka',   x: 548, y: 500 },
@@ -103,8 +102,7 @@ const P = {
 const PRZEJSCIA = {
   salon_okno: [{ do: 'salon' }],
   salon:      [{ do: 'kuchnia' }, { do: 'salon_okno' }],
-  kuchnia:    [{ do: 'salon' }, { do: 'pokoj', przez: [426, 470] }, { do: 'lazienka', przez: [470, 516] }, { do: 'przedpokoj' }],
-  przedpokoj: [{ do: 'kuchnia' }, { do: 'pokoj', przez: [426, 470] }],
+  kuchnia:    [{ do: 'salon' }, { do: 'pokoj', przez: [426, 470] }, { do: 'lazienka', przez: [470, 516] }],   // przedpokoj usuniety 05.12 (widok za drzwiami, nic nie wnosil)
   pokoj:      [{ do: 'kuchnia', przez: [426, 425] }, { do: 'pokoj_okno' }],
   pokoj_okno: [{ do: 'pokoj' }],
   lazienka:   [{ do: 'kuchnia' }],   // kolko na srodku kuchni (widac je przez drzwi lazienki)
