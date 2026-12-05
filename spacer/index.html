@@ -153,7 +153,7 @@ function tekstura(url) {
   return cache[url];
 }
 
-let lon = 0.5, lat = 0.5, fov = 40,   // kat startowy 40 stopni (pionowo)
+let lon = 0.5, lat = 0.5, fov = 40,   // kat startowy ustawiany na dole (start: 115 stopni pionowo)
     akt = null, punkty = [], wersja = 0;
 
 // --- menu pomieszczen i stylow
@@ -292,9 +292,9 @@ function klatka() {
   requestAnimationFrame(klatka);
 }
 oznaczStyl(); obrazyRzutu();
-// start zawsze w kuchni, patrzac na salon (sofa i drzwi balkonowe)
-const start = 'kuchnia';
-lon = uv(P.kuchnia, 170, 150, 100)[0]; lat = 0.5;
+// start zawsze przy balkonie, najszerszy kat, ukosem na kuchnie: hokery na srodku, sofa po prawej, kuchnia po lewej
+const start = 'salon_okno';
+lon = uv(P.salon_okno, 65, 345, 65)[0]; lat = 0.5; fov = 115;
 idz(start, true).then(() => requestAnimationFrame(klatka));
 </script>
 </body>
