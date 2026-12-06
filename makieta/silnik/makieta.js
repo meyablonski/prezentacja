@@ -19,6 +19,7 @@
   // 06.12.2026: przedrostek numeru mieszkania (domyslnie "M" jak w AVIA III; Nowe Flisy: "" bo numery to G01, G02...)
   const PM = U.prefiks_mieszkania != null ? U.prefiks_mieszkania : "M";
   // 06.12.2026: napis przy niedostepnych budynkach i pietrach na listach (domyslnie "wkrótce"; Nowe Flisy demo: "poza demo")
+  const TXT_ZABLOK = (U.demo && U.demo.komunikat) || "dostępne wkrótce";   // 06.12: napis po dotknieciu zablokowanego pietra
   const ETYK_WKROTCE = (U.demo && U.demo.etykieta) || "wkrótce";
   let tryb3d = true;                             // widok pietra: 3D (jesli jest przekroj) albo rzut 2D
   const NS = "http://www.w3.org/2000/svg";
@@ -270,8 +271,8 @@
       const wol = ileWolnych(p.mieszkania || []);
       if (p.zablokowane) {
         const pz = wielokat(p.obrys_na_budynku, "zablokowane");
-        pz.addEventListener("click", () => pokazKomunikat(`${pietroNazwa(p.nr)}: dostępne wkrótce`));
-        pz.addEventListener("mouseenter", (e) => pokazDymek(e, `<b>${pietroNazwa(p.nr)}</b><br>dostępne wkrótce`));
+        pz.addEventListener("click", () => pokazKomunikat(`${pietroNazwa(p.nr)}: ${TXT_ZABLOK}`));
+        pz.addEventListener("mouseenter", (e) => pokazDymek(e, `<b>${pietroNazwa(p.nr)}</b><br>${TXT_ZABLOK}`));
         pz.addEventListener("mousemove", przesunDymek); pz.addEventListener("mouseleave", ukryjDymek);
         Lw.svg.append(pz); return;
       }
@@ -375,7 +376,7 @@
       if (p.zablokowane) {
         r.classList.add("zablokowany");
         r.querySelector(".znaczek").className = "znaczek s-wkrotce"; r.querySelector(".znaczek").textContent = ETYK_WKROTCE;
-        r.addEventListener("click", () => pokazKomunikat(`${pietroNazwa(p.nr)}: dostępne wkrótce`));
+        r.addEventListener("click", () => pokazKomunikat(`${pietroNazwa(p.nr)}: ${TXT_ZABLOK}`));
         lista.append(r); return;
       }
       r.addEventListener("click", () => idz({ b: b.nr, p: p.nr }));
@@ -407,7 +408,7 @@
     const zak = el("div", "zakladki");
     b.pietra.forEach((q) => {
       const t = el("button", q.nr === p.nr ? "aktywna" : "", pietroNazwa(q.nr));
-      if (q.zablokowane) { t.disabled = true; t.title = "dostępne wkrótce"; }
+      if (q.zablokowane) { t.disabled = true; t.title = TXT_ZABLOK; }
       t.addEventListener("click", () => idz({ b: b.nr, p: q.nr }));
       zak.append(t);
     });
