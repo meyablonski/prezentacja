@@ -63,9 +63,12 @@
     .info { display: none; }
   }
   @media (max-width: 760px) {
-    .mapa { width: 120px; bottom: 76px; }
+    /* telefon: menu pomieszczen na cala szerokosc dolu, mniejsze przyciski; mapa zawsze nad menu (--menu-h ustawia skrypt) */
+    .pomieszczenia { left: 8px; right: 8px; bottom: 8px; transform: none; max-width: none; gap: 2px; padding: 3px; }
+    .mapa { width: 104px; right: 8px; padding: 4px; bottom: calc(var(--menu-h, 40px) + 16px); }
     .pasek h1 { font-size: 17px; }
-    .przelacznik button { padding: 8px 9px; font-size: 14px; }
+    .przelacznik { gap: 2px; padding: 3px; }
+    .przelacznik button { padding: 6px 8px; font-size: 13px; line-height: 18px; white-space: nowrap; }
     .logo { height: 30px; }
   }
 </style>
@@ -156,6 +159,7 @@ let lon = 0.5, lat = 0.5, fov = 40,   // kat startowy ustawiany na dole (start: 
 
 // --- menu pomieszczen i stylow
 const menu = document.getElementById('menu');
+new ResizeObserver(() => document.documentElement.style.setProperty('--menu-h', menu.offsetHeight + 'px')).observe(menu);
 for (const k in P) { const b = document.createElement('button'); b.textContent = P[k].nazwa; b.onclick = () => { pokazSpacer(); idz(k); }; b.dataset.k = k; menu.appendChild(b); }
 const st = document.getElementById('style');
 for (const k in STYLE) { const b = document.createElement('button'); b.textContent = STYLE[k]; b.dataset.s = k; b.onclick = () => zmienStyl(k); st.appendChild(b); }
