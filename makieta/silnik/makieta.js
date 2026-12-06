@@ -16,6 +16,10 @@
   const PRZ = {};
   Object.keys(PRZ0).forEach((k) => { PRZ[k] = Object.assign({}, PRZ0[k]); });
   if (PION && U0.pion.przekroje) Object.entries(U0.pion.przekroje).forEach(([k, pp]) => { PRZ[k] = Object.assign(PRZ[k] || {}, pp); });
+  // 06.12.2026: przedrostek numeru mieszkania (domyslnie "M" jak w AVIA III; Nowe Flisy: "" bo numery to G01, G02...)
+  const PM = U.prefiks_mieszkania != null ? U.prefiks_mieszkania : "M";
+  // 06.12.2026: napis przy niedostepnych budynkach i pietrach na listach (domyslnie "wkrótce"; Nowe Flisy demo: "poza demo")
+  const ETYK_WKROTCE = (U.demo && U.demo.etykieta) || "wkrótce";
   let tryb3d = true;                             // widok pietra: 3D (jesli jest przekroj) albo rzut 2D
   const NS = "http://www.w3.org/2000/svg";
   const dotyk = window.matchMedia("(hover: none)").matches;
@@ -110,6 +114,8 @@
     const W = innerWidth, H = innerHeight;
     const pion = W < 900 || H > W;
     if (nazwa === "rzut") {
+      // 06.12: wersja pionowa (U.pion) - panel ma tu najwyzej 25% ekranu, wiec rzut/przekroj dostaje cale miejsce nad nim i podpowiedzia
+      if (PION) return { x: 10, y: 74, w: W - 20, h: H - 74 - H * 0.25 - 66 };
       if (pion) return { x: 10, y: 74, w: W - 20, h: H - 74 - Math.min(H * 0.4, 420) - 24 };
       const pw = 360 + 18 + 18;
       return { x: 18, y: 84, w: W - pw - 30, h: H - 84 - 18 };
@@ -293,7 +299,7 @@
     const obrysM = (m) => (prz ? prz.obrysy[String(m.nr)] : m.obrys);
     const iw = prz ? prz.w : p.w, ih = prz ? prz.h : p.h;
     // przyciecie do samego budynku (obrysy mieszkan + margines; w 3D wiekszy, zeby bylo widac otoczenie), chyba ze ustawiono p.kadr
-    let kadr = prz ? null : p.kadr || null;
+    let kadr = prz ? prz.kadr || null : p.kadr || null;   // 06.12: przekroj.kadr = wlasny kadr (np. caly pionowy obraz)
     const pts = (p.mieszkania || []).flatMap((m) => obrysM(m) || []);
     if (!kadr && pts.length) {
       const B = bbox(pts);
@@ -323,7 +329,7 @@
   function zeSpacerem(m) { return !!(U.wyroznij_spacer && m.spacer); }
   function dymekMieszk(m) {
     const s = status(m.status);
-    return `<b>M${esc(m.nr)}</b>${zeSpacerem(m) ? " · <i>spacer 3D</i>" : ""} · ${statusNazwa[s]}<br>${m2(m.m2)} · ${pokojeTxt(m.pokoje)}${s !== "sprzedane" && m.cena ? " · " + zl(m.cena) : ""}`;
+    return `<b>${PM}${esc(m.nr)}</b>${zeSpacerem(m) ? " · <i>spacer 3D</i>" : ""} · ${statusNazwa[s]}<br>${m2(m.m2)} · ${pokojeTxt(m.pokoje)}${s !== "sprzedane" && m.cena ? " · " + zl(m.cena) : ""}`;
   }
   function podswietlMieszk(nr, on) {
     obrysyMieszk[nr] && obrysyMieszk[nr].classList.toggle("podswietl", on);
@@ -348,7 +354,7 @@
       r.dataset.b = b.nr;
       r.title = wk ? "" : all.length + " " + odm(all.length, "mieszkanie", "mieszkania", "mieszkań") + " · " + b.pietra.length + " " + odm(b.pietra.length, "kondygnacja", "kondygnacje", "kondygnacji");
       r.innerHTML = `<span class="glowna">${esc(b.nazwa)}</span>` +
-        `<span class="znaczek ${wk ? "s-wkrotce" : "s-wolne"}">${wk ? "wkrótce" : wol + " wolnych"}</span>`;
+        `<span class="znaczek ${wk ? "s-wkrotce" : "s-wolne"}">${wk ? esc(ETYK_WKROTCE) : wol + " wolnych"}</span>`;
       r.addEventListener("click", () => wybierzBudynek(b));
       r.addEventListener("mouseenter", () => { podswietl(b.nr, true); wstepnie(b); });
       r.addEventListener("mouseleave", () => podswietl(b.nr, false));
@@ -368,7 +374,7 @@
       r.innerHTML = `<span><span class="glowna">${pietroNazwa(p.nr)}</span><span class="opis">${ms.length} ${odm(ms.length, "mieszkanie", "mieszkania", "mieszkań")}</span></span><span class="znaczek ${wol ? "s-wolne" : "s-sprzedane"}">${wolneTxt(wol)}</span>`;
       if (p.zablokowane) {
         r.classList.add("zablokowany");
-        r.querySelector(".znaczek").className = "znaczek s-wkrotce"; r.querySelector(".znaczek").textContent = "wkrótce";
+        r.querySelector(".znaczek").className = "znaczek s-wkrotce"; r.querySelector(".znaczek").textContent = ETYK_WKROTCE;
         r.addEventListener("click", () => pokazKomunikat(`${pietroNazwa(p.nr)}: dostępne wkrótce`));
         lista.append(r); return;
       }
@@ -410,7 +416,7 @@
       const s = status(m.status);
       const r = el("button", "wiersz" + (String(m.nr) === String(mWybrane) ? " wybrany" : ""));
       r.dataset.m = m.nr;
-      r.innerHTML = `<span><span class="glowna">M${esc(m.nr)}${zeSpacerem(m) ? ' <span class="znaczek s-spacer">spacer 3D</span>' : ""}</span><span class="opis">${m2(m.m2)} · ${pokojeTxt(m.pokoje)}</span></span>` +
+      r.innerHTML = `<span><span class="glowna">${PM}${esc(m.nr)}${zeSpacerem(m) ? ' <span class="znaczek s-spacer">spacer 3D</span>' : ""}</span><span class="opis">${m2(m.m2)} · ${pokojeTxt(m.pokoje)}</span></span>` +
         (s === "wolne" && m.cena ? `<span class="cena">${zl(m.cena)}</span>` : `<span class="znaczek s-${s}">${statusNazwa[s]}</span>`);
       r.addEventListener("click", () => idz({ b: b.nr, p: p.nr, m: m.nr }));
       r.addEventListener("mouseenter", () => obrysyMieszk[m.nr] && obrysyMieszk[m.nr].classList.add("podswietl"));
@@ -427,8 +433,8 @@
   function pokazKarte(b, p, m) {
     const s = status(m.status);
     const k = U.kontakt || {};
-    const temat = `${U.nazwa || ""}: mieszkanie M${m.nr} (${b.nazwa.toLowerCase()}, ${pietroNazwa(p.nr).toLowerCase()})`;
-    const tresc = `Dzień dobry,\n\nproszę o informacje o mieszkaniu M${m.nr} w inwestycji ${U.nazwa || ""} (${b.nazwa.toLowerCase()}, ${pietroNazwa(p.nr).toLowerCase()}, ${m2(m.m2)}).\n\nPozdrawiam`;
+    const temat = `${U.nazwa || ""}: mieszkanie ${PM}${m.nr} (${b.nazwa.toLowerCase()}, ${pietroNazwa(p.nr).toLowerCase()})`;
+    const tresc = `Dzień dobry,\n\nproszę o informacje o mieszkaniu ${PM}${m.nr} w inwestycji ${U.nazwa || ""} (${b.nazwa.toLowerCase()}, ${pietroNazwa(p.nr).toLowerCase()}, ${m2(m.m2)}).\n\nPozdrawiam`;
     const cenaM2 = m.cena && m.m2 ? m.cena / m.m2 : null;
     const pokazCene = s !== "sprzedane" && m.cena;
     // 03.12: rzut 3D z wirtualnego spaceru (U.rzuty3d[budynek][mieszkanie]) zamiast rzutu 2D, z przelacznikiem
@@ -437,12 +443,12 @@
     const okno = el("div", "okno");
     okno.innerHTML =
       `<button class="zamknij" aria-label="Zamknij">×</button>` +
-      (U.tylko3d ? `<div class="karta r3d">${r3d ? `<img class="obraz3d" src="${esc(r3d)}" alt="Rzut 3D mieszkania M${esc(m.nr)}">` : `<div class="brak">Rzut 3D w przygotowaniu</div>`}</div>` :
-      r3d ? `<div class="karta r3d"><div class="przelacznik maly"><button class="aktywna" data-w="3d">Rzut 3D</button><button data-w="2d">Rzut 2D</button></div><img class="obraz3d" src="${esc(r3d)}" alt="Rzut 3D mieszkania M${esc(m.nr)}">${m.karta ? `<img class="obraz2d" src="${esc(m.karta)}" alt="Karta mieszkania M${esc(m.nr)}" hidden>` : ""}</div>`
-        : `<div class="karta">${m.karta ? `<img src="${esc(m.karta)}" alt="Karta mieszkania M${esc(m.nr)}">` : `<div class="brak">Brak karty mieszkania</div>`}</div>`) +
+      (U.tylko3d ? `<div class="karta r3d">${r3d ? `<img class="obraz3d" src="${esc(r3d)}" alt="Rzut 3D mieszkania ${PM}${esc(m.nr)}">` : `<div class="brak">Rzut 3D w przygotowaniu</div>`}</div>` :
+      r3d ? `<div class="karta r3d"><div class="przelacznik maly"><button class="aktywna" data-w="3d">Rzut 3D</button><button data-w="2d">Rzut 2D</button></div><img class="obraz3d" src="${esc(r3d)}" alt="Rzut 3D mieszkania ${PM}${esc(m.nr)}">${m.karta ? `<img class="obraz2d" src="${esc(m.karta)}" alt="Karta mieszkania ${PM}${esc(m.nr)}" hidden>` : ""}</div>`
+        : `<div class="karta">${m.karta ? `<img src="${esc(m.karta)}" alt="Karta mieszkania ${PM}${esc(m.nr)}">` : `<div class="brak">Brak karty mieszkania</div>`}</div>`) +
       `<div class="info">` +
       `<div><span class="znaczek s-${s}">${statusNazwa[s]}</span></div>` +
-      `<h3>Mieszkanie M${esc(m.nr)}</h3><div class="gdzie">${esc(b.nazwa)} · ${pietroNazwa(p.nr).toLowerCase()}</div>` +
+      `<h3>Mieszkanie ${PM}${esc(m.nr)}</h3><div class="gdzie">${esc(b.nazwa)} · ${pietroNazwa(p.nr).toLowerCase()}</div>` +
       `<dl><dt>Metraż</dt><dd>${m2(m.m2)}</dd><dt>Pokoje</dt><dd>${m.pokoje ?? "—"}</dd>` +
       (pokazCene ? `<dt>Cena</dt><dd class="duza">${zl(m.cena)}</dd>` + (cenaM2 ? `<dt>Cena za m²</dt><dd>${zl(cenaM2)}</dd>` : "") : "") +
       `</dl><div class="przyciski">` +
