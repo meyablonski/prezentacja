@@ -220,7 +220,7 @@ async function idz(k, pierwszy = false, wymus = false) {
     const b = document.createElement('button'); b.className = 'punkt'; b.setAttribute('aria-label', 'przejdź: ' + cel.nazwa);
     b.innerHTML = `<span class="krazek"></span><span class="podpis">${cel.nazwa}</span>`;
     b.onclick = () => idz(pr.do);
-    const [u, v] = uv(P[k], tx, ty, OCZY); b._v = kier(u, v).multiplyScalar(40);   // kolka na wysokosci wzroku (Michal 07.12), nie na podlodze
+    const [u, v] = uv(P[k], tx, ty, 100); b._v = kier(u, v).multiplyScalar(40);   // kolka ok. 1 m nad podloga (Michal 07.12), nie na podlodze
     b.hidden = rzut.classList.contains('on');
     document.body.appendChild(b); return b;
   });
